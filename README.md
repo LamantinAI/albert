@@ -57,8 +57,9 @@ memory selection step. See the [Docker deployment guide](contrib/deploy/README.m
 
 ### Web workspace
 
-Open `http://127.0.0.1:9877/ui/` from the host. Sign in with `owner` / `owner`,
-replace the initial credentials, and connect a model. The embedded React
+Open `http://127.0.0.1:9877/ui/` on the host. From another machine, use the
+server's reachable IP on port 9877 or the panel's HTTPS URL. Sign in with
+`owner` / `owner`, replace the initial credentials, and connect a model. The embedded React
 workspace supports private and temporary chats, model priorities, skills, users,
 configuration and SQL approvals. Telegram is optional. See the
 [web panel guide](docs/web-panel.md) for setup, permissions and frontend builds.

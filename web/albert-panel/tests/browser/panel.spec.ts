@@ -159,6 +159,13 @@ test("login and forced credential rotation have a usable dark workspace layout",
     path: testInfo.outputPath("login-desktop.png"),
     fullPage: true,
   });
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const loginPassword = page.getByLabel("Password", { exact: true });
+  await expect(loginPassword).toBeFocused();
+  await expect(loginPassword).toHaveAttribute("aria-invalid", "true");
+  await expect(loginPassword).toHaveAccessibleDescription(
+    "Enter your password.",
+  );
   await page.getByLabel("Password", { exact: true }).fill("owner");
   await page.getByRole("button", { name: "Show secret" }).click();
   await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute(
@@ -175,6 +182,14 @@ test("login and forced credential rotation have a usable dark workspace layout",
     page.getByRole("heading", { name: "Set up your profile" }),
   ).toBeVisible();
   await page.getByLabel("Current password").fill("owner");
+  const newPassword = page.getByLabel("New password", { exact: true });
+  await newPassword.fill("short");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(newPassword).toBeFocused();
+  await expect(newPassword).toHaveAttribute("aria-invalid", "true");
+  await expect(newPassword).toHaveAccessibleDescription(
+    "Use at least 12 characters.",
+  );
   await page
     .getByLabel("New password", { exact: true })
     .fill("a different long test password");

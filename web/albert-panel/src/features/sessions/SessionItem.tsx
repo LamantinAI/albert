@@ -29,6 +29,7 @@ export const SessionItem = memo(function SessionItem({
   const { cards, connected } = useOperator();
   const activityRef = useSessionActivityRef(session.id);
   const activity = cards[session.id];
+  const title = session.title || "Untitled conversation";
   return (
     <div
       ref={activityRef}
@@ -40,14 +41,13 @@ export const SessionItem = memo(function SessionItem({
         to={`/chats/${encodeURIComponent(session.id)}`}
         onClick={onNavigate}
         aria-current={selected ? "page" : undefined}
+        title={title}
       >
         <span
           className={`chat-item-dot ${connected && activity?.running ? "session-working" : connected && activity?.outcome === "completed" ? "session-completed" : ""}`}
         />
         <span className="chat-item-copy">
-          <span className="chat-item-title">
-            {session.title || "Untitled conversation"}
-          </span>
+          <span className="chat-item-title">{title}</span>
           {(full || session.kind === "temporary") && (
             <span className="chat-item-meta">
               <span>
@@ -62,7 +62,7 @@ export const SessionItem = memo(function SessionItem({
         <button
           type="button"
           className="session-action-trigger"
-          aria-label={`Actions for ${session.title || "Untitled conversation"}`}
+          aria-label={`Actions for ${title}`}
           aria-haspopup="menu"
           aria-expanded={expanded}
           aria-controls={expanded ? menuId : undefined}

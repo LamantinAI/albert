@@ -13,12 +13,24 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function submit(event: FormEvent) {
+  const [submitted, setSubmitted] = useState(false);
+  const missingUsername = !username.trim();
+  const missingPassword = !password;
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    setSubmitted(true);
     setError("");
+    if (missingUsername || missingPassword) {
+      const field = event.currentTarget.elements.namedItem(
+        missingUsername ? "username" : "password",
+      );
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
+    setBusy(true);
     try {
       await api("/auth/credentials", "post", { body: { username, password } });
+      setSubmitted(false);
       setPassword("");
       await refresh();
     } catch (error) {
@@ -44,19 +56,31 @@ export function Login() {
           <p>
             Sign in to continue your conversations and manage your workspace.
           </p>
-          <form className="form-stack" onSubmit={submit}>
+          <form className="form-stack" noValidate onSubmit={submit}>
             <Field
               label="Username"
+              name="username"
               autoComplete="username"
               required
+              error={
+                submitted && missingUsername
+                  ? "Enter your username."
+                  : undefined
+              }
               value={username}
               onChange={(event) => setUsername(event.target.value)}
             />
             <Field
               label="Password"
+              name="password"
               type="password"
               autoComplete="current-password"
               required
+              error={
+                submitted && missingPassword
+                  ? "Enter your password."
+                  : undefined
+              }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />

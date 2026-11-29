@@ -54,6 +54,9 @@ test("collapse animates layout and keeps a live chat, draft and logo mounted", a
     }),
   );
   await page.goto("/ui/chats/session-1");
+  await expect(
+    page.locator(".sidebar .chat-item-link").first(),
+  ).toHaveAttribute("title", session.title);
   const input = page.getByRole("textbox", {
     name: "Message Albert",
     exact: true,
