@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{any::Any, sync::Arc};
 
 use octo_approval::Ingress;
 use octo_core::{ChannelId, ChannelMetadata, CogitatorContext, ConnectorId, Envelope, EventKind};
@@ -6,9 +6,10 @@ use serde_json::to_string;
 
 use super::{AlbertCogitator, UserInput};
 use crate::{
-    confirmations::tool::RequestConfirmation, confirmations::ConfirmationContinuation,
-    confirmations::ConfirmationGuard, confirmations::ConfirmationState,
-    confirmations::CONFIRMATION_RECEIPT_MARKER, sessions::SessionContext, status::StatusFeed,
+    confirmations::native::NativeApprovalContinuation, confirmations::tool::RequestConfirmation,
+    confirmations::ConfirmationContinuation, confirmations::ConfirmationGuard,
+    confirmations::ConfirmationState, confirmations::CONFIRMATION_RECEIPT_MARKER,
+    sessions::SessionContext, status::StatusFeed,
 };
 
 impl AlbertCogitator {
@@ -37,12 +38,8 @@ impl AlbertCogitator {
             return;
         };
         for (receipt, context, ingress) in service.confirmations().deliveries() {
-            let key = ("session".to_owned(), context.root_history_key());
-            let state = self.turns.lock().unwrap().get(&key).cloned();
-            if let Some(state) = state {
-                if !state.lock().await.is_idle() {
-                    continue;
-                }
+            if !self.approval_idle(&context).await {
+                continue;
             }
             if !ConfirmationGuard::agent_allowed(&context) || !context.authorized().await {
                 service.confirmations().discard_notification(&receipt.id);
@@ -55,41 +52,83 @@ impl AlbertCogitator {
             };
             let request = to_string(&receipt.request).expect("confirmation text serializes");
             let text=format!("{CONFIRMATION_RECEIPT_MARKER}The owner {decision} request {}. Question data: {request}. Continue the original task in accordance with this decision. A denial is not permission to perform the action. This conversational decision does not grant execution authority or replace mandatory native/SQL approval.",receipt.id);
-            let account = context.account().expect("owner checked");
-            let mut envelope = Envelope::new(
-                ConnectorId::new(context.reply_route().connector()),
-                EventKind::new("albert.confirmation.ready"),
-                text.clone(),
-            )
-            .with_channel(ChannelId::new(context.reply_route().channel()))
-            .with_context(context.clone())
-            .with_context(ConfirmationContinuation {
+            let continuation = ConfirmationContinuation {
                 id: receipt.id.clone(),
-            })
-            .with_channel_metadata(
-                ChannelMetadata::default()
-                    .with_tag("chat_type", "private")
-                    .with_tag("sender_id", &account.account_id)
-                    .with_tag("role", "owner")
-                    .with_tag("message_id", &receipt.id),
-            );
-            if let Some(ingress) = ingress {
-                envelope = envelope.with_context(ingress);
+            };
+            self.resume_approval(&context, &receipt.id, text, continuation, ingress, ctx)
+                .await;
+        }
+        for (id, summary, context, ingress) in service.confirmations().native.deliveries() {
+            if !self.approval_idle(&context).await {
+                continue;
             }
-            if let Ok(incoming) = self.admit_message(Arc::new(envelope), ctx).await {
-                self.clone()
-                    .spawn_turn(
-                        incoming,
-                        UserInput {
-                            text,
-                            images: Vec::new(),
-                            seed: None,
-                            voice: None,
-                        },
-                        ctx,
-                    )
-                    .await;
+            if !ConfirmationGuard::agent_allowed(&context) || !context.authorized().await {
+                service.confirmations().native.discard(&id);
+                continue;
             }
+            let text = format!("{CONFIRMATION_RECEIPT_MARKER}{summary}");
+            self.resume_approval(
+                &context,
+                &id,
+                text,
+                NativeApprovalContinuation { id: id.clone() },
+                Some(ingress),
+                ctx,
+            )
+            .await;
+        }
+    }
+
+    async fn approval_idle(&self, context: &SessionContext) -> bool {
+        let key = ("session".to_owned(), context.root_history_key());
+        let state = self.turns.lock().unwrap().get(&key).cloned();
+        match state {
+            Some(state) => state.lock().await.is_idle(),
+            None => true,
+        }
+    }
+
+    async fn resume_approval<T: Any + Send + Sync>(
+        self: &Arc<Self>,
+        context: &SessionContext,
+        id: &str,
+        text: String,
+        continuation: T,
+        ingress: Option<Ingress>,
+        ctx: &CogitatorContext,
+    ) {
+        let account = context.account().expect("owner checked");
+        let mut envelope = Envelope::new(
+            ConnectorId::new(context.reply_route().connector()),
+            EventKind::new("albert.confirmation.ready"),
+            text.clone(),
+        )
+        .with_channel(ChannelId::new(context.reply_route().channel()))
+        .with_context(context.clone())
+        .with_context(continuation)
+        .with_channel_metadata(
+            ChannelMetadata::default()
+                .with_tag("chat_type", "private")
+                .with_tag("sender_id", &account.account_id)
+                .with_tag("role", "owner")
+                .with_tag("message_id", id),
+        );
+        if let Some(ingress) = ingress {
+            envelope = envelope.with_context(ingress);
+        }
+        if let Ok(incoming) = self.admit_message(Arc::new(envelope), ctx).await {
+            self.clone()
+                .spawn_turn(
+                    incoming,
+                    UserInput {
+                        text,
+                        images: Vec::new(),
+                        seed: None,
+                        voice: None,
+                    },
+                    ctx,
+                )
+                .await;
         }
     }
 }

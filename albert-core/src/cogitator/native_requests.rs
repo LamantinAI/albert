@@ -8,10 +8,10 @@ use serde_json::to_vec;
 use sha2::{Digest, Sha256};
 
 use crate::{
-    acl::tag, composer::CompactRequest, confirmations::ConfirmationContinuation,
-    credentials::CredentialContinuation, sessions::error::SessionError,
-    sessions::error::SessionResult, sessions::native::batch_identity,
-    sessions::transport::NativeIngress,
+    acl::tag, composer::CompactRequest, confirmations::native::NativeApprovalContinuation,
+    confirmations::ConfirmationContinuation, credentials::CredentialContinuation,
+    sessions::error::SessionError, sessions::error::SessionResult,
+    sessions::native::batch_identity, sessions::transport::NativeIngress,
 };
 
 #[derive(Clone)]
@@ -75,6 +75,12 @@ impl NativeRequest {
                     "/credential"
                 } else if incoming.context.get::<ConfirmationContinuation>().is_some() {
                     "/confirmation"
+                } else if incoming
+                    .context
+                    .get::<NativeApprovalContinuation>()
+                    .is_some()
+                {
+                    "/sql-approval"
                 } else if incoming.context.get::<CompactRequest>().is_some() {
                     "/compact"
                 } else {

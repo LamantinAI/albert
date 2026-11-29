@@ -4,7 +4,8 @@
 use octo_core::{CogitatorContext, Envelope};
 
 use crate::{
-    acl::tag, confirmations::ConfirmationContinuation, credentials::CredentialContinuation,
+    acl::tag, confirmations::native::NativeApprovalContinuation,
+    confirmations::ConfirmationContinuation, credentials::CredentialContinuation,
     sessions::error::SessionError, sessions::error::SessionResult, sessions::Admission,
     sessions::AdmissionScope, sessions::ExternalIdentity, sessions::ReplyRoute,
     sessions::SessionContext,
@@ -31,7 +32,11 @@ fn from_verified_adapter(incoming: &Envelope) -> SessionResult<Admission> {
     let continuation = (incoming.kind.as_str() == "albert.credential.ready"
         && incoming.context.get::<CredentialContinuation>().is_some())
         || (incoming.kind.as_str() == "albert.confirmation.ready"
-            && incoming.context.get::<ConfirmationContinuation>().is_some());
+            && (incoming.context.get::<ConfirmationContinuation>().is_some()
+                || incoming
+                    .context
+                    .get::<NativeApprovalContinuation>()
+                    .is_some()));
     if incoming.kind.as_str() != "chat.message"
         && !(continuation && incoming.context.get::<SessionContext>().is_some())
     {

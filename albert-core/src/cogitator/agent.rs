@@ -20,9 +20,10 @@ use super::{
     retention::temporary, scratchpad_scope, session_dispatch::SessionDispatch, AlbertCogitator,
 };
 use crate::{
-    artifacts::Artifacts, connector_catalog::ConnectorCatalog, messaging::contract::WorkRef,
-    models::needs_vision, selfconfig::SelfConfig, sessions::output::output_scope,
-    sessions::SessionContext, status::StatusFeed, subagents::SubagentTool,
+    artifacts::Artifacts, confirmations::native::NativeApprovalWatch,
+    connector_catalog::ConnectorCatalog, messaging::contract::WorkRef, models::needs_vision,
+    selfconfig::SelfConfig, sessions::output::output_scope, sessions::SessionContext,
+    status::StatusFeed, subagents::SubagentTool,
 };
 
 impl AlbertCogitator {
@@ -139,6 +140,7 @@ impl AlbertCogitator {
             if let Some(s) = scope {
                 dispatch = dispatch.with_scope(s);
             }
+            let mut approval = None;
             if let Some(ingress) = ingress.as_ref().filter(|p| self.authority.recognizes(p)) {
                 let targets = ctx
                     .connectors()
@@ -153,6 +155,15 @@ impl AlbertCogitator {
                     .collect();
                 dispatch =
                     dispatch.with_authority(self.authority.clone(), ingress.clone(), targets);
+                approval = self.session_service.as_ref().map(|service| {
+                    NativeApprovalWatch::for_turn(
+                        service.confirmations().clone(),
+                        ingress.clone(),
+                        self.authority.clone(),
+                        self.self_source.clone(),
+                        ctx,
+                    )
+                });
             }
             let send_file = reply_target.clone().map(|t| {
                 let confirmed = ctx.connectors().iter().any(|c| {
@@ -196,6 +207,7 @@ impl AlbertCogitator {
                 dispatch: SessionDispatch {
                     inner: dispatch,
                     session: session.clone(),
+                    approval,
                     messaging: self.messaging_tools(
                         ctx,
                         session.as_ref(),

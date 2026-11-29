@@ -1,6 +1,7 @@
 //! Bounded conversational human decisions. These never authorize native effects.
 pub const CONFIRMATION_RECEIPT_MARKER: &str = "[Human confirmation receipt] ";
 mod lifecycle;
+pub(crate) mod native;
 mod requests;
 mod settings;
 pub mod tool;
@@ -40,6 +41,7 @@ pub struct ConfirmationGuard {
     settings: ConfirmationSettings,
     entries: Mutex<HashMap<String, Entry>>,
     changed: Sender<ConfirmationChange>,
+    pub(crate) native: native::NativeApprovals,
 }
 impl ConfirmationGuard {
     pub fn new(settings: ConfirmationSettings) -> Arc<Self> {
@@ -49,6 +51,7 @@ impl ConfirmationGuard {
             settings,
             entries: Mutex::new(HashMap::new()),
             changed,
+            native: native::NativeApprovals::default(),
         })
     }
     pub fn enable_ui(&self) {
@@ -186,7 +189,7 @@ mod tests {
     };
     use tempfile::{tempdir, TempDir};
 
-    async fn fixture() -> (TempDir, SessionService, SessionContext) {
+    pub(super) async fn fixture() -> (TempDir, SessionService, SessionContext) {
         let directory = tempdir().unwrap();
         let history = Arc::new(
             SqliteHistory::open_retained(directory.path().join("history.db"))

@@ -6,13 +6,15 @@ use serde_json::{json, Value};
 
 use super::messaging::tools::SessionMessagingTool;
 use crate::{
-    messaging::contract::ExecutionLocation, messaging::contract::Machine, sessions::SessionContext,
+    confirmations::native::NativeApprovalWatch, messaging::contract::ExecutionLocation,
+    messaging::contract::Machine, sessions::SessionContext,
 };
 
 pub(super) struct SessionDispatch {
     pub inner: OctoDispatchTool,
     pub session: Option<SessionContext>,
     pub messaging: Option<SessionMessagingTool>,
+    pub approval: Option<NativeApprovalWatch>,
 }
 
 impl Tool for SessionDispatch {
@@ -27,14 +29,24 @@ impl Tool for SessionDispatch {
         if let Err(error) = pin_alarm(&mut args, self.session.as_ref()) {
             return Ok(error);
         }
-        self.inner
+        let executor = args.target.clone();
+        let mut result = self
+            .inner
             .clone()
             .with_context(ExecutionLocation {
                 machine: Machine::Host,
                 connector: Some(args.target.clone()),
             })
             .call(args)
-            .await
+            .await?;
+        if let (Some(watch), Some(context)) = (&self.approval, &self.session) {
+            if watch.observe(context, executor, &result) {
+                result["result"]["albert_follow_up"] = json!(
+                    "The executor's decision receipt will return to this conversation. Wait for it before continuing the approved step."
+                );
+            }
+        }
+        Ok(result)
     }
 }
 
