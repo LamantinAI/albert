@@ -25,7 +25,7 @@ async function fingerprints(directory) {
   return Object.fromEntries(await Promise.all((await files(directory)).map(async (path) => [relative(directory, path).replaceAll('\\', '/'), hash(await readFile(path))])))
 }
 try {
-  const inputs = [...await files(join(root, 'src')), ...await files(join(root, 'public')), ...await files(join(root, 'scripts')), ...await files(join(workspace, 'connectors/web/swagger')), ...['index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts'].map((name) => join(root, name))].sort()
+  const inputs = [...await files(join(root, 'src')), ...await files(join(root, 'public')), ...await files(join(root, 'scripts')), ...await files(join(workspace, 'connectors/web/swagger')), ...['index.html', 'mermaid-frame.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts'].map((name) => join(root, name))].sort()
   const digest = createHash('sha256')
   for (const path of inputs) { digest.update(relative(workspace, path).replaceAll('\\', '/')); digest.update(await readFile(path)) }
   await build({ root, base: './', configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { outDir: temporary, emptyOutDir: true, sourcemap: false } })

@@ -127,6 +127,7 @@ fn workspace_document(path: &str) -> bool {
             | "users"
             | "docs"
             | "index.html"
+            | "mermaid-frame.html"
     )
 }
 
@@ -181,6 +182,10 @@ mod tests {
 
     #[test]
     fn identifies_namespaces_without_configuring_proxy_prefixes() {
+        assert_eq!(
+            canonical_path("/tools/agent/ui/mermaid-frame.html", true),
+            Some("/ui/mermaid-frame.html")
+        );
         assert_eq!(
             canonical_path("/tools/agent/ui/chats/id", true),
             Some("/ui/chats/id")

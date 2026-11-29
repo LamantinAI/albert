@@ -2,10 +2,12 @@ import { memo } from "react";
 import { MarkdownImage } from "./MarkdownImage";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Diagram } from "./mermaid/Diagram";
+import { diagramSource } from "./mermaid/fence";
 import {
   streamEdge,
   streamedCode,
-  streamedPre,
+  StreamedPre,
   streamedSpan,
   StreamInk,
 } from "./streaming";
@@ -52,7 +54,15 @@ export const Markdown = memo(function Markdown({
                 <table>{children}</table>
               </div>
             ),
-            pre: streamedPre,
+            pre: (props) => {
+              const source = diagramSource(props.node, text);
+              const original = <StreamedPre {...props} />;
+              return source ? (
+                <Diagram key={source} source={source} fallback={original} />
+              ) : (
+                original
+              );
+            },
             code: streamedCode,
             span: streamedSpan,
           }}

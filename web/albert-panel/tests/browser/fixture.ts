@@ -89,7 +89,7 @@ export async function readyFixture(page: Page, context = clientContext()) {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request(),
       url = new URL(request.url()),
-      path = url.pathname.replace("/api/v1", "");
+      path = url.pathname.split("/api/v1", 2)[1] ?? url.pathname;
     const method = request.method();
     const body = request.postDataJSON() as Record<string, unknown> | null;
     requests.push({ path, method, body });

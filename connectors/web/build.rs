@@ -48,6 +48,7 @@ fn main() {
     inputs.extend(files(&frontend.join("scripts")));
     for name in [
         "index.html",
+        "mermaid-frame.html",
         "package.json",
         "package-lock.json",
         "tsconfig.json",

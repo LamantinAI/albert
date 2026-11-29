@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
@@ -59,8 +60,36 @@ function swaggerAssets(): Plugin {
   };
 }
 
+function sandboxModuleHeaders(): Plugin {
+  const addCors = (
+    request: { url?: string },
+    response: {
+      setHeader(name: string, value: string): void;
+    },
+    next: () => void,
+  ) => {
+    if (
+      /^\/ui\/(?:assets\/[^?]+\.js|src\/|@vite\/|@id\/|node_modules\/)/.test(
+        request.url ?? "",
+      )
+    ) {
+      response.setHeader("Access-Control-Allow-Origin", "*");
+    }
+    next();
+  };
+  return {
+    name: "albert-diagram-sandbox",
+    configureServer(server) {
+      server.middlewares.use(addCors);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(addCors);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), swaggerAssets()],
+  plugins: [react(), swaggerAssets(), sandboxModuleHeaders()],
   base: "/ui/",
   server: {
     watch: process.env.ALBERT_DEV_POLLING
@@ -73,7 +102,16 @@ export default defineConfig({
       },
     },
   },
-  build: { sourcemap: false, assetsInlineLimit: 0, target: "es2022" },
+  build: {
+    sourcemap: false,
+    assetsInlineLimit: 0,
+    target: "es2022",
+    rollupOptions: {
+      input: ["index.html", "mermaid-frame.html"].map((name) =>
+        fileURLToPath(new URL(name, import.meta.url)),
+      ),
+    },
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],

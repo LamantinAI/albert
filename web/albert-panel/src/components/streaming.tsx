@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
-import type { Components } from "react-markdown";
+import type { Components, ExtraProps } from "react-markdown";
+import type { ComponentProps } from "react";
 import type {
   FreshRange,
   StreamPresentation,
@@ -167,7 +168,10 @@ export const streamedCode: Components["code"] = ({
     </code>
   );
 };
-export const streamedPre: Components["pre"] = ({ node, children }) => {
+export function StreamedPre({
+  node,
+  children,
+}: ComponentProps<"pre"> & ExtraProps) {
   const { offset, cursor } = properties(node);
   if (offset !== undefined && node?.children[0]?.type === "element") {
     const code = node.children[0];
@@ -190,4 +194,4 @@ export const streamedPre: Components["pre"] = ({ node, children }) => {
     );
   }
   return <pre tabIndex={0}>{children}</pre>;
-};
+}

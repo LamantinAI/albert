@@ -19,6 +19,7 @@
     "check:format": "prettier --check src tests *.ts *.json index.html"
   },
   "dependencies": {
+    "mermaid": "12.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
