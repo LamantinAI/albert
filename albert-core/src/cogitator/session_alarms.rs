@@ -5,7 +5,10 @@ use octo_history::{SessionId, SessionOrigin, SessionStore};
 use serde_json::Value;
 use tracing::warn;
 
-use super::{AlbertCogitator, UserInput, SCHEDULER_ID};
+use super::{
+    alarms::parse_alarm_mode, alarms::session_alarm_prompt, AlbertCogitator, UserInput,
+    SCHEDULER_ID,
+};
 use crate::{
     sessions::error::SessionError, sessions::presentation::ScheduledNotification,
     sessions::ReplyRoute,
@@ -39,8 +42,9 @@ impl AlbertCogitator {
             };
             let route = ReplyRoute::new(connector, channel, Some(incoming.id.to_string()))?;
             let session = service.context_for_reminder(&id, route).await?;
+            let mode = parse_alarm_mode(payload);
             let task = payload.get("task").and_then(Value::as_str).ok_or(SessionError::InvalidInput("alarm task"))?;
-            let text = format!("Reminder due for {task:?}. Write a short reminder. Do not schedule another reminder.");
+            let text = session_alarm_prompt(mode, task);
             let mut envelope = (*incoming).clone();
             envelope.source = ConnectorId::new(connector);
             envelope.channel = Some(ChannelId::new(channel));
