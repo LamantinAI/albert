@@ -13,6 +13,7 @@ pub enum AdmissionScope {
 #[derive(Clone, Debug)]
 pub struct Admission {
     pub(crate) account: Option<AccountGrant>,
+    pub(crate) full_access_group: bool,
     pub(crate) identity: Option<ExternalIdentity>,
     pub(crate) route: ReplyRoute,
     pub(crate) scope: AdmissionScope,
@@ -41,6 +42,7 @@ impl Admission {
         require_host(host)?;
         Ok(Self {
             account: None,
+            full_access_group: false,
             identity: Some(identity),
             route,
             scope,
@@ -62,11 +64,18 @@ impl Admission {
         require_host(host)?;
         Ok(Self {
             account: None,
+            full_access_group: false,
             identity,
             route,
             scope: AdmissionScope::Group,
             host: host.into(),
         })
+    }
+    pub fn with_full_access_group(mut self) -> Self {
+        if self.scope == AdmissionScope::Group {
+            self.full_access_group = true;
+        }
+        self
     }
     pub fn with_account(mut self, account: AccountGrant) -> SessionResult<Self> {
         if let Some(binding) = &account.binding {

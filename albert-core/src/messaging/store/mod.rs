@@ -140,6 +140,7 @@ mod tests {
         let context = SessionContext {
             account: None,
             actor_tools: None,
+            full_access_group: false,
             lease: ScopeRegistry::default().issue(&session.id, None).unwrap(),
             cleanup_scope: None,
             user: Some(UserId::parse("alice").unwrap()),

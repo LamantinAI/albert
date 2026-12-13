@@ -71,6 +71,9 @@ fn compatible_actor(previous: &Envelope, incoming: &Envelope) -> bool {
         (Some(old), Some(new))
             if old.is_live() && new.is_live() && old.tool_policy() == new.tool_policy() =>
         {
+            if old.is_full_access_group() && new.is_full_access_group() {
+                return true;
+            }
             match (old.account(), new.account()) {
                 (Some(old), Some(new)) => old.account_id == new.account_id && old.role == new.role,
                 (None, None) if tag(previous, "role") == tag(incoming, "role") => {

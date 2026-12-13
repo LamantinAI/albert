@@ -78,6 +78,13 @@ impl SessionService {
         if !context.is_live() {
             return Err(SessionError::Ended);
         }
+        if context.is_full_access_group()
+            && !self
+                .settings
+                .is_full_access_group(context.reply_route().channel())
+        {
+            return Err(SessionError::Denied);
+        }
         let mut tx = self.history.begin_journal().await?;
         let session = self
             .catalog_session_in(&mut tx, context.session_id())

@@ -141,7 +141,7 @@ impl AlbertCogitator {
                 let reply = match incoming
                     .context
                     .get::<SessionContext>()
-                    .filter(|s| s.account().is_some())
+                    .filter(|s| s.account().is_some() || s.is_full_access_group())
                 {
                     Some(session) => account_help(&skills, owner, session.is_private()),
                     None => help(&skills, owner, is_acl_admin(&incoming)),

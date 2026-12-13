@@ -87,13 +87,17 @@ impl AlbertCogitator {
         let group = session
             .as_ref()
             .is_some_and(|session| !session.is_private());
-        let public = restricted || group;
+        let trusted_group = session
+            .as_ref()
+            .is_some_and(SessionContext::is_full_access_group);
+        let public_group = group && !trusted_group;
+        let public = restricted || public_group;
         let active = if public {
             String::new()
         } else {
             self.active_reminders(ctx, session.as_ref()).await
         };
-        let pad = if group {
+        let pad = if public_group {
             String::new()
         } else {
             self.scratchpad.render_scoped(&scratchpad_scope(
@@ -101,14 +105,14 @@ impl AlbertCogitator {
                 owner,
             ))
         };
-        let stored = if group {
+        let stored = if public_group {
             Vec::new()
         } else if let Some(actions) = incoming.context.get::<FrozenActions>() {
             actions.0.clone()
         } else {
             self.visible_turns(&channel).await.unwrap_or_default()
         };
-        let soul = if group && !restricted {
+        let soul = if public_group && !restricted {
             "You are Albert, a helpful assistant in a shared group. Reply in the user's language. Tools reflect this actor's verified permissions. Keep private account history, credentials and unrelated work confidential. Discover connector contracts before use.".into()
         } else if public {
             "You are Albert, a helpful assistant. Reply in the user's language. Use only this conversation and its scoped scratchpad; you have no global memory, filesystem or connector access.".into()

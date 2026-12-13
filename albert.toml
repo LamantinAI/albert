@@ -60,6 +60,11 @@ backend = "sqlite:state/history.db"
 backup_dir = "state/history-backups"
 attachment_root = "state/attachments" # retained files, keyed by session and asset ID
 
+# Optional opt-in group channel IDs where every non-bot participant receives
+# full host tools, media, skills, and the full prompt (empty by default).
+# [sessions]
+# full_access_groups = ["-1001234567890"]
+
 [sessions.limits]
 temporary_max_sessions = 32
 temporary_max_turns = 10000

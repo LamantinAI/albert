@@ -26,6 +26,9 @@ pub(crate) fn is_owner(env: &Envelope) -> bool {
         if context.tool_policy() != ActorToolPolicy::ExistingHost {
             return false;
         }
+        if context.is_full_access_group() {
+            return context.is_live();
+        }
         if let Some(account) = context.account() {
             return account.is_live() && account.role == AccountRole::Owner;
         }

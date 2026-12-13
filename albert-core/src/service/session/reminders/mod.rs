@@ -46,9 +46,12 @@ impl SessionService {
             }
             _ => return Err(SessionError::Denied),
         };
+        let full_access_group =
+            scope == AdmissionScope::Group && self.settings.is_full_access_group(reply.channel());
         let context = SessionContext {
             account: None,
             actor_tools: None,
+            full_access_group,
             lease: self.lease_for_in(&mut tx, session_id).await?,
             cleanup_scope: None,
             user,

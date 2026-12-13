@@ -11,6 +11,11 @@ use sqlx::query;
 use std::{sync::Arc, time::Duration};
 use tempfile::{tempdir, TempDir};
 pub(super) async fn fixture() -> (TempDir, Arc<SessionService>, SessionTelegramPolicy) {
+    fixture_with_settings(SessionSettings::default()).await
+}
+pub(super) async fn fixture_with_settings(
+    settings: SessionSettings,
+) -> (TempDir, Arc<SessionService>, SessionTelegramPolicy) {
     let dir = tempdir().unwrap();
     let history = Arc::new(
         SqliteHistory::open_retained(dir.path().join("history.db"))
@@ -18,7 +23,7 @@ pub(super) async fn fixture() -> (TempDir, Arc<SessionService>, SessionTelegramP
             .unwrap(),
     );
     let service = Arc::new(
-        SessionService::from_history(history, SessionSettings::default())
+        SessionService::from_history(history, settings)
             .await
             .unwrap(),
     );
@@ -76,23 +81,28 @@ pub(super) async fn admitted(
         digest: format!("message-{}", frame.update_id),
         media: false,
     };
-    let input_text = frame.text.clone().unwrap();
+    let input_text = frame
+        .text
+        .clone()
+        .or_else(|| frame.caption.clone())
+        .unwrap_or_default();
     let PreflightDecision::Admit { context, role } = policy.preflight(frame).await.unwrap() else {
         panic!("Expected account preflight admission");
     };
+    let mut metadata = ChannelMetadata::default()
+        .with_tag("role", role.as_str())
+        .with_tag("chat_type", native.chat_type.clone())
+        .with_tag("chat_id", native.chat_id.to_string());
+    if let Some(actor_id) = native.actor_id {
+        metadata = metadata.with_tag("sender_id", actor_id.to_string());
+    }
     let mut envelope = Envelope::new(
         native.connector.clone(),
         EventKind::new("chat.message"),
         input_text,
     )
     .with_channel(ChannelId::new(native.chat_id.to_string()))
-    .with_channel_metadata(
-        ChannelMetadata::default()
-            .with_tag("role", role.as_str())
-            .with_tag("chat_type", native.chat_type.clone())
-            .with_tag("sender_id", native.actor_id.unwrap().to_string())
-            .with_tag("chat_id", native.chat_id.to_string()),
-    );
+    .with_channel_metadata(metadata);
     envelope.context = context;
     policy.admit(native, envelope).await.unwrap()
 }
