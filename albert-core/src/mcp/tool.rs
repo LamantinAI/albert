@@ -165,10 +165,11 @@ pub fn tool_name(server: &str, remote: &str) -> String {
 }
 fn allowed(actor: &SessionContext) -> bool {
     actor.is_live()
-        && actor.is_private()
         && actor.session().kind == SessionKind::Permanent
         && actor.tool_policy() == ActorToolPolicy::ExistingHost
-        && actor
-            .account()
-            .is_some_and(|account| account.role == AccountRole::Owner)
+        && (actor.is_full_access_group()
+            || (actor.is_private()
+                && actor
+                    .account()
+                    .is_some_and(|account| account.role == AccountRole::Owner)))
 }

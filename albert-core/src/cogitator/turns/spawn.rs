@@ -132,8 +132,12 @@ impl AlbertCogitator {
             self.cancel_scope(&previous.scope, ctx).await;
             records.extend(tool_trace(&previous.checkpoint));
         }
+        let force_public = incoming
+            .context
+            .get::<SessionContext>()
+            .is_some_and(|session| !session.is_private() && !session.is_full_access_group());
         let snapshot = match boundary {
-            Some(boundary) => self.snapshot_before(&channel, boundary).await,
+            Some(boundary) => self.snapshot_before(&channel, boundary, force_public).await,
             None => self
                 .visible_snapshot(&channel)
                 .await

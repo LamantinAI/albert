@@ -8,7 +8,7 @@ use super::ChannelState;
 use crate::{
     cogitator::channel_of, cogitator::compaction::CompactOptions,
     cogitator::compaction::CompactOutcome, cogitator::session_runtime::FrozenInput,
-    cogitator::AlbertCogitator, status::StatusFeed,
+    cogitator::AlbertCogitator, sessions::SessionContext, status::StatusFeed,
 };
 
 impl AlbertCogitator {
@@ -39,8 +39,13 @@ impl AlbertCogitator {
             )
             .await?;
         if matches!(outcome, CompactOutcome::Saved) {
-            let (mut messages, revision, _) =
-                self.snapshot_before(&channel, boundary.before_id).await?;
+            let force_public = incoming
+                .context
+                .get::<SessionContext>()
+                .is_some_and(|session| !session.is_private() && !session.is_full_access_group());
+            let (mut messages, revision, _) = self
+                .snapshot_before(&channel, boundary.before_id, force_public)
+                .await?;
             messages.extend(boundary.checkpoint.clone());
             let mut locked = state.lock().await;
             let Some(active) = locked

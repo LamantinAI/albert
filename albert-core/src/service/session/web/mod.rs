@@ -313,6 +313,7 @@ impl SessionService {
         let context = SessionContext {
             account: None,
             actor_tools: Some(actor.tools),
+            full_access_group: false,
             lease,
             cleanup_scope: None,
             user: Some(actor.user_id.clone()),
@@ -355,6 +356,7 @@ impl SessionService {
         let context = SessionContext {
             account: None,
             actor_tools: Some(ActorToolPolicy::ExistingHost),
+            full_access_group: false,
             lease: self.lease_for_in(&mut tx, id).await?,
             cleanup_scope: None,
             user: Some(user),

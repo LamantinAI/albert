@@ -41,7 +41,12 @@ impl AlbertCogitator {
             .get_session(journal.session_id())
             .await
             .map_err(|e| e.to_string())?
-            .is_some_and(|session| matches!(session.access, SessionAccess::GroupBound { .. })))
+            .is_some_and(|session| match session.access {
+                SessionAccess::GroupBound { channel, .. } => {
+                    !service.settings().is_full_access_group(&channel)
+                }
+                _ => false,
+            }))
     }
 
     pub(super) async fn context_window(
@@ -49,12 +54,22 @@ impl AlbertCogitator {
         channel: &str,
         before: Option<i64>,
     ) -> Result<ContextWindow, String> {
+        self.context_window_with_visibility(channel, before, false)
+            .await
+    }
+
+    pub(super) async fn context_window_with_visibility(
+        &self,
+        channel: &str,
+        before: Option<i64>,
+        force_public: bool,
+    ) -> Result<ContextWindow, String> {
         let mut raw = self
             .history
             .context(channel)
             .await
             .map_err(|e| e.to_string())?;
-        if !self.group_channel(channel).await? {
+        if !force_public && !self.group_channel(channel).await? {
             if let Some(boundary) = before {
                 raw.messages.retain(|m| m.id <= boundary);
             }

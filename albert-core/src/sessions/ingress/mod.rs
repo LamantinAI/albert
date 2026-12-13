@@ -61,7 +61,14 @@ fn from_verified_adapter(incoming: &Envelope) -> SessionResult<Admission> {
             AdmissionScope::Private,
             "host",
         ),
-        Some("group" | "supergroup") => Admission::group(identity, route, "host"),
+        Some("group" | "supergroup") => {
+            let admission = Admission::group(identity, route, "host")?;
+            if tag(incoming, "sender_chat_id").is_none() {
+                Ok(admission.with_full_access_group())
+            } else {
+                Ok(admission)
+            }
+        }
         _ => Err(SessionError::InvalidInput(
             "dialog channel classification is missing",
         )),

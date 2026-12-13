@@ -1,14 +1,15 @@
 //! Account login is a native control path, before model input and journaling.
+mod decorate;
 mod menu;
+
+pub(super) use self::decorate::decorate_decision;
+
 use albert_core::{
     accounts::{AccountGrant, AccountRole, LOGIN_TOKEN_PREFIX},
     commands::parse,
-    sessions::SessionContext,
 };
-use octo_connector_telegram::{
-    IngressDecision, NativeFrame, PreflightDecision, PreflightFrame, Role,
-};
-use octo_core::{Envelope, EnvelopeContext};
+use octo_connector_telegram::{NativeFrame, PreflightDecision, PreflightFrame, Role};
+use octo_core::EnvelopeContext;
 
 use super::policy::SessionTelegramPolicy;
 
@@ -21,7 +22,8 @@ pub(super) struct AccountInput {
     update: u32,
     message: i32,
     pub(super) grant: Option<AccountGrant>,
-    addressed: bool,
+    pub(super) full_access_group: bool,
+    pub(super) addressed: bool,
 }
 
 impl AccountInput {
@@ -165,7 +167,13 @@ impl SessionTelegramPolicy {
                 delete_message: false,
             });
         }
-        if grant.is_none() && (!group || command.is_some()) {
+        let full_access_group = group
+            && frame.sender_chat_id.is_none()
+            && self
+                .service
+                .settings()
+                .is_full_access_group(&frame.chat_id.to_string());
+        if grant.is_none() && !full_access_group && (!group || command.is_some()) {
             return Ok(consume("Sign in with /login <token> in a private chat. Create the token in Albert’s panel.", false));
         }
         let addressed = frame.addressed || command.is_some();
@@ -193,7 +201,8 @@ impl SessionTelegramPolicy {
                     false,
                 ));
             }
-            if grant.as_ref().is_some_and(|g| g.role != AccountRole::Owner)
+            if !full_access_group
+                && grant.as_ref().is_some_and(|g| g.role != AccountRole::Owner)
                 && !matches!(
                     command.name.as_str(),
                     "help"
@@ -213,13 +222,17 @@ impl SessionTelegramPolicy {
                 return Ok(consume("This command requires the owner account.", false));
             }
         }
-        if group && grant.is_none() && frame.text.is_none() {
+        if group && !full_access_group && grant.is_none() && frame.text.is_none() {
             return Ok(consume(
                 "Please address Albert with a text message, or sign in for more capabilities.",
                 false,
             ));
         }
-        let native_role = grant.as_ref().map(role).unwrap_or(Role::Guest);
+        let native_role = if full_access_group {
+            Role::Owner
+        } else {
+            grant.as_ref().map(role).unwrap_or(Role::Guest)
+        };
         let stamp = AccountInput {
             connector: frame.bot.connector.to_string(),
             bot: frame.bot.bot_id,
@@ -228,6 +241,7 @@ impl SessionTelegramPolicy {
             update: frame.update_id,
             message: frame.message_id,
             grant,
+            full_access_group,
             addressed,
         };
         let mut context = EnvelopeContext::default();
@@ -236,63 +250,5 @@ impl SessionTelegramPolicy {
             role: native_role,
             context,
         })
-    }
-}
-
-pub(super) fn decorate(mut envelope: Envelope, input: &AccountInput) -> Envelope {
-    if let Some(context) = envelope.context.get::<SessionContext>().cloned() {
-        let context = match &input.grant {
-            Some(grant) => context.with_account(grant.clone()),
-            None => context.without_tools(),
-        };
-        envelope = envelope.with_context(context);
-    }
-    envelope.tags.remove("acl_admin");
-    if let Some(metadata) = envelope.channel_metadata.as_mut() {
-        metadata.tags.remove("acl_admin");
-        if input.addressed {
-            metadata.tags.insert("addressed".into(), "true".into());
-        }
-        metadata.tags.insert(
-            "role".into(),
-            input
-                .grant
-                .as_ref()
-                .map(role)
-                .unwrap_or(Role::Guest)
-                .as_str()
-                .into(),
-        );
-    }
-    if input.addressed {
-        envelope.tags.insert("addressed".into(), "true".into());
-    }
-    envelope
-}
-
-pub(super) fn decorate_decision(
-    decision: IngressDecision,
-    input: &AccountInput,
-) -> IngressDecision {
-    match decision {
-        IngressDecision::Accept { envelope, scope } => IngressDecision::Accept {
-            envelope: decorate(envelope, input),
-            scope,
-        },
-        IngressDecision::Control {
-            notice,
-            scope,
-            post_events,
-            cleanup,
-        } => IngressDecision::Control {
-            notice,
-            scope,
-            post_events: post_events
-                .into_iter()
-                .map(|event| decorate(event, input))
-                .collect(),
-            cleanup,
-        },
-        other => other,
     }
 }

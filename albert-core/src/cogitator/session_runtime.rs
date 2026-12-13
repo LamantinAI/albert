@@ -114,12 +114,15 @@ impl AlbertCogitator {
         &self,
         key: &str,
         boundary: i64,
+        force_public: bool,
     ) -> Result<(Vec<Message>, Option<i64>, Vec<Turn>), String> {
         if !self.history.retains_context() {
             let turns = self.strict_history(key).await?;
             return Ok((to_messages(&turns), None, turns));
         }
-        let window = self.context_window(key, Some(boundary)).await?;
+        let window = self
+            .context_window_with_visibility(key, Some(boundary), force_public)
+            .await?;
         let revision = window.compact.as_ref().map(|compact| compact.id);
         let actions = window
             .messages
