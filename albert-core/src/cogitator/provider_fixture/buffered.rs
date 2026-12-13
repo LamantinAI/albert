@@ -254,6 +254,13 @@ pub(super) async fn buffered_completion(
             json!({"role":"assistant","content":null,"tool_calls":[{"id":"call_select","type":"function","function":{"name":"model_select","arguments":"{\"model_id\":\"healthy\"}"}}]}),
             "tool_calls",
         )
+    } else if model == "reflection-empty-after-tools" && count == 1 {
+        (
+            json!({"role":"assistant","content":null,"tool_calls":[{"id":"reflect-call","type":"function","function":{
+                "name":"kaeru_reflect","arguments":json!({"initiative":"albert","cursor":""}).to_string()
+            }}]}),
+            "tool_calls",
+        )
     } else if model == "writes" || (model == "recovers" && count == 1) {
         (
             json!({"role":"assistant","content":null,"tool_calls":[{"id":"call_note","type":"function","function":{"name":"scratchpad_note","arguments":"{\"text\":\"recorded once\"}"}}]}),
@@ -261,7 +268,7 @@ pub(super) async fn buffered_completion(
         )
     } else {
         (
-            json!({"role":"assistant","content":if model == "empty" { " ".to_string() } else if model == "visibility-native" { if count == 1 { "Native full report with table\n\n| Result | Evidence |\n| --- | --- |\n| Main | preserved |".to_owned() } else { "Short inter-session response".to_owned() } } else { format!("answer from {model}") }}),
+            json!({"role":"assistant","content":if matches!(model, "empty" | "reflection-empty-after-tools") { " ".to_string() } else if model == "visibility-native" { if count == 1 { "Native full report with table\n\n| Result | Evidence |\n| --- | --- |\n| Main | preserved |".to_owned() } else { "Short inter-session response".to_owned() } } else { format!("answer from {model}") }}),
             "stop",
         )
     };

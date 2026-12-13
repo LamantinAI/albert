@@ -144,12 +144,12 @@ mod tests {
     use kaeru_core::{cite, list_initiatives, read_node_full, recall_id_by_name, Store};
     use kaeru_rig::KaeruMemory;
     use rmcp::{model::CallToolResult, model::Content};
-    use serde_json::json;
+    use serde_json::{from_str as json_from_str, json, Value};
     use toml::from_str;
 
     use super::{
         config::McpTransport, config::MemoryConfig, migration::embedded, migration::has_initiative,
-        migration::NAME, INITIATIVE,
+        migration::NAME, Memory, INITIATIVE,
     };
 
     #[test]
@@ -260,7 +260,7 @@ mod tests {
                         .map(|t| t.name),
                 );
             }
-            let backend = super::Memory::Embedded { memory, clouds };
+            let backend = Memory::Embedded { memory, clouds };
             let mut names: Vec<_> = backend
                 .delegation_tools()
                 .iter()
@@ -269,6 +269,35 @@ mod tests {
             expected.sort();
             names.sort();
             assert_eq!(names, expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn embedded_reflect_accepts_null_or_blank_cursor_and_annotates_schema() {
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let memory = KaeruMemory::with_initiative(store, INITIATIVE);
+        embedded(&memory).await.unwrap();
+        let backend = Memory::Embedded {
+            memory,
+            clouds: false,
+        };
+        let reflect = backend
+            .delegation_tools()
+            .into_iter()
+            .find(|tool| tool.name() == "kaeru_reflect")
+            .unwrap();
+        let def = reflect.definition(String::new()).await;
+        assert!(def.parameters["properties"]["cursor"]["description"]
+            .as_str()
+            .is_some_and(|d| d.contains("Omit on the first call")));
+        for payload in [
+            r#"{"cursor":""}"#,
+            r#"{"cursor":null,"include":null,"budget_chars":null,"initiative":null}"#,
+            r#"{"initiative":"albert","cursor":"   "}"#,
+        ] {
+            let raw = reflect.call(payload.into()).await.unwrap();
+            let parsed: Value = json_from_str(&raw).unwrap();
+            assert_eq!(parsed["state"], "ok", "payload {payload} failed: {parsed}");
         }
     }
 }
