@@ -1,3 +1,6 @@
+mod sanitize;
+pub(in crate::cogitator) use self::sanitize::sanitize_provider_error;
+
 use rig::{completion::CompletionError, completion::PromptError};
 
 use crate::{
@@ -125,7 +128,7 @@ mod tests {
     use rig::{completion::CompletionModel, completion::Message, completion::PromptError};
     use tokio::time::timeout;
 
-    use super::{fixture::Server, model_failure};
+    use super::{fixture::Server, model_failure, sanitize_provider_error};
     use crate::{
         config::AuthMode, models::Failure, models::FailureKind, models::ModelSpec,
         models::PoolConfig, models::Snapshot,
@@ -345,5 +348,34 @@ mod tests {
             *server.requests.lock().unwrap(),
             ["stall-once", "stall-once"]
         );
+    }
+
+    #[test]
+    fn provider_error_sanitizer_scrubs_secrets_and_caps_unicode_length() {
+        let raw = "Invalid status code 400 Bad Request:\n\
+                   Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.sig_secret\n\
+                   x-api-key: sk-proj-supersecretvalue12345\n\
+                   url=https://alice:hunter2@proxy.example/v1?api_key=querysecret99&ok=1\n\
+                   {\"detail\":\"token_expired\",\"access_token\":\"tok_secret_value\"}";
+        let clean = sanitize_provider_error(raw, 300);
+        for leaked in [
+            "eyJhbGci",
+            "sig_secret",
+            "sk-proj-supersecretvalue12345",
+            "alice:hunter2",
+            "querysecret99",
+            "tok_secret_value",
+        ] {
+            assert!(!clean.contains(leaked), "leaked {leaked} in {clean}");
+        }
+        assert!(clean.contains("400 Bad Request"), "{clean}");
+        assert!(clean.contains("Bearer <redacted>"), "{clean}");
+        assert!(clean.contains("token_expired"), "{clean}");
+        assert!(!clean.contains('\n'), "{clean}");
+
+        let unicode = format!("Ошибка провайдера: {}", "Ж".repeat(400));
+        let capped = sanitize_provider_error(&unicode, 300);
+        assert_eq!(capped.chars().count(), 300);
+        assert!(capped.ends_with("..."));
     }
 }
