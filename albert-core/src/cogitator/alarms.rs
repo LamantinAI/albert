@@ -13,6 +13,82 @@ use super::{
 };
 use crate::status::StatusFeed;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum AlarmMode {
+    Reminder,
+    Task,
+}
+
+pub(super) fn parse_alarm_mode(payload: &Value) -> AlarmMode {
+    match payload.get("mode") {
+        None | Some(Value::Null) => AlarmMode::Reminder,
+        Some(Value::String(mode)) => match mode.as_str() {
+            "reminder" => AlarmMode::Reminder,
+            "task" => AlarmMode::Task,
+            other => {
+                warn!(mode = other, "unknown alarm mode; defaulting to reminder");
+                AlarmMode::Reminder
+            }
+        },
+        Some(other) => {
+            warn!(mode = %other, "invalid alarm mode; defaulting to reminder");
+            AlarmMode::Reminder
+        }
+    }
+}
+
+pub(super) fn session_alarm_prompt(mode: AlarmMode, task: &str) -> String {
+    match mode {
+        AlarmMode::Reminder => format!(
+            "Reminder due for {task:?}. Write a short reminder. Do not schedule another reminder."
+        ),
+        AlarmMode::Task => format!(
+            "Scheduled task due: {task}. Execute this task now using your available tools and \
+             send the finished result directly to the user. Do not just write a reminder asking \
+             the user to do it, and do not schedule another alarm unless the task explicitly \
+             asks for one. If a required source or tool fails, report the failure honestly."
+        ),
+    }
+}
+
+fn non_session_alarm_preamble(
+    mode: AlarmMode,
+    base: &str,
+    alarm_id: &str,
+    task: &str,
+    now: &str,
+    actions: &str,
+) -> String {
+    match mode {
+        AlarmMode::Reminder => format!(
+            "{base}\n\nAn internal reminder alarm just fired (alarm_id={alarm_id}) for the \
+             memory task \"{task}\". Recall its details from memory if useful, then write a short, \
+             friendly reminder to the user and ask them to tell you when it's done (so it can stop \
+             repeating). Do NOT schedule anything now.\n\nCurrent time: {now}{actions}",
+        ),
+        AlarmMode::Task => format!(
+            "{base}\n\nA scheduled autonomous task alarm just fired (alarm_id={alarm_id}) for \
+             \"{task}\". Recall any relevant details from memory if useful, execute the task now \
+             using your available tools, and send the finished result directly to the user. Do \
+             not just write a reminder asking the user to do it, and do not schedule another \
+             alarm unless the task explicitly asks for one. If a required source or tool fails, \
+             report the failure honestly.\n\nCurrent time: {now}{actions}",
+        ),
+    }
+}
+
+fn non_session_alarm_prompt(mode: AlarmMode, task: &str) -> String {
+    match mode {
+        AlarmMode::Reminder => {
+            format!("Reminder due for \"{task}\". Write the reminder message to the user.")
+        }
+        AlarmMode::Task => format!(
+            "Scheduled task due: {task}. Execute this task now using your available tools and \
+             send the finished result directly to the user."
+        ),
+    }
+}
+
 impl AlbertCogitator {
     /// Perform a restart the model requested this turn. The `restart` tool only records
     /// the target; firing it mid-turn would wind connectors down before the reply is
@@ -26,7 +102,7 @@ impl AlbertCogitator {
         }
     }
 
-    /// An alarm fired → a system routine (silent) or a user reminder (message).
+    /// An alarm fired -> a system routine (silent), a user reminder, or a scheduled task.
     pub(super) async fn on_alarm(
         self: &Arc<Self>,
         incoming: Arc<Envelope>,
@@ -49,6 +125,7 @@ impl AlbertCogitator {
             self.on_session_alarm(incoming, ctx).await;
             return;
         }
+        let mode = parse_alarm_mode(&payload);
         let task = payload
             .get("task")
             .and_then(Value::as_str)
@@ -71,7 +148,7 @@ impl AlbertCogitator {
             );
             return;
         };
-        info!(alarm_id, %task, channel, "reminder due");
+        info!(alarm_id, %task, channel, ?mode, "scheduled alarm due");
 
         let Ok(turns) = self.visible_turns(&channel).await else {
             return;
@@ -80,17 +157,10 @@ impl AlbertCogitator {
             return;
         };
         let base = self.prompt.base();
-        let preamble = format!(
-            "{base}\n\nAn internal reminder alarm just fired (alarm_id={alarm_id}) for the \
-             memory task \"{task}\". Recall its details from memory if useful, then write a short, \
-             friendly reminder to the user and ask them to tell you when it's done (so it can stop \
-             repeating). Do NOT schedule anything now.\n\nCurrent time: {}{}",
-            now_rfc3339(&self.config.timezone),
-            action_context(&turns),
-        );
-        let prompt = Message::user(format!(
-            "Reminder due for \"{task}\". Write the reminder message to the user."
-        ));
+        let now = now_rfc3339(&self.config.timezone);
+        let actions = action_context(&turns);
+        let preamble = non_session_alarm_preamble(mode, &base, &alarm_id, &task, &now, &actions);
+        let prompt = Message::user(non_session_alarm_prompt(mode, &task));
         let target = ConnectorId::new(reply_via);
         self.emit_typing(target.clone(), Some(ChannelId::new(channel.clone())), ctx)
             .await;
@@ -118,9 +188,13 @@ impl AlbertCogitator {
             ctx,
         )
         .await;
+        let label = match mode {
+            AlarmMode::Reminder => format!("(reminder fired: {task})"),
+            AlarmMode::Task => format!("(scheduled task fired: {task})"),
+        };
         self.record(
             &channel,
-            format!("(reminder fired: {task})"),
+            label,
             with_action_log(&answer, &feed.drain_actions()),
         )
         .await;
@@ -158,5 +232,96 @@ impl AlbertCogitator {
             }
             other => warn!(routine = other, "unknown routine; ignored"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{
+        non_session_alarm_preamble, non_session_alarm_prompt, parse_alarm_mode,
+        session_alarm_prompt, AlarmMode,
+    };
+
+    #[test]
+    fn alarm_mode_defaults_to_reminder_and_accepts_task() {
+        assert_eq!(
+            parse_alarm_mode(&json!({"task": "standup"})),
+            AlarmMode::Reminder
+        );
+        assert_eq!(
+            parse_alarm_mode(&json!({"task": "standup", "mode": null})),
+            AlarmMode::Reminder
+        );
+        assert_eq!(
+            parse_alarm_mode(&json!({"task": "standup", "mode": "reminder"})),
+            AlarmMode::Reminder
+        );
+        assert_eq!(
+            parse_alarm_mode(&json!({"task": "check status page", "mode": "task"})),
+            AlarmMode::Task
+        );
+        assert_eq!(
+            parse_alarm_mode(&json!({"task": "standup", "mode": "unknown"})),
+            AlarmMode::Reminder
+        );
+        assert_eq!(
+            parse_alarm_mode(&json!({"task": "standup", "mode": 42})),
+            AlarmMode::Reminder
+        );
+    }
+
+    #[test]
+    fn session_alarm_prompts_distinguish_reminder_from_autonomous_task() {
+        let reminder = session_alarm_prompt(AlarmMode::Reminder, "take medicine");
+        assert_eq!(
+            reminder,
+            "Reminder due for \"take medicine\". Write a short reminder. Do not schedule another reminder."
+        );
+
+        let task = session_alarm_prompt(AlarmMode::Task, "fetch daily weather summary");
+        assert!(task.starts_with("Scheduled task due: fetch daily weather summary."));
+        assert!(task.contains("available tools"));
+        assert!(task.contains("send the finished result directly to the user"));
+        assert!(task.contains("Do not just write a reminder"));
+        assert!(task.contains("report the failure honestly"));
+    }
+
+    #[test]
+    fn non_session_alarm_prompts_keep_reminder_compat_and_support_task_mode() {
+        let reminder_preamble = non_session_alarm_preamble(
+            AlarmMode::Reminder,
+            "BASE",
+            "a-1",
+            "water plants",
+            "2026-10-10T09:00:00Z",
+            "",
+        );
+        assert!(reminder_preamble.contains("internal reminder alarm just fired"));
+        assert!(reminder_preamble.contains("write a short, friendly reminder"));
+        assert_eq!(
+            non_session_alarm_prompt(AlarmMode::Reminder, "water plants"),
+            "Reminder due for \"water plants\". Write the reminder message to the user."
+        );
+
+        let task_preamble = non_session_alarm_preamble(
+            AlarmMode::Task,
+            "BASE",
+            "a-2",
+            "check RSS feed and summarize updates",
+            "2026-10-10T09:00:00Z",
+            "",
+        );
+        assert!(task_preamble.contains("scheduled autonomous task alarm just fired"));
+        assert!(task_preamble.contains("execute the task now using your available tools"));
+        assert!(task_preamble.contains("report the failure honestly"));
+
+        let task_prompt =
+            non_session_alarm_prompt(AlarmMode::Task, "check RSS feed and summarize updates");
+        assert!(
+            task_prompt.starts_with("Scheduled task due: check RSS feed and summarize updates.")
+        );
+        assert!(task_prompt.contains("available tools"));
     }
 }

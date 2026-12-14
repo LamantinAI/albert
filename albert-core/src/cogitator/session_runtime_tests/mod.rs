@@ -245,6 +245,94 @@ async fn scheduler_payload_is_host_pinned_and_legacy_alarm_uses_original_default
     fixture.host.stop_turns(&fixture.ctx).await;
 }
 
+#[tokio::test]
+async fn session_alarm_task_mode_executes_with_tools_while_default_stays_a_reminder() {
+    let fixture = Fixture::with_model("healthy").await;
+    let original = fixture.context("telegram", "7", "7").await;
+    let mut args = DispatchArgs {
+        target: "scheduler".into(),
+        kind: "octo.scheduler.add_alarm".into(),
+        channel: None,
+        payload: json!({
+            "payload": {
+                "task": "check service status and report anomalies",
+                "mode": "task",
+                "channel": "attacker",
+                "reply_via": "other"
+            }
+        }),
+    };
+    pin_alarm(&mut args, Some(&original)).unwrap();
+    assert_eq!(args.payload["payload"]["mode"], "task");
+    assert_eq!(
+        args.payload["payload"]["albert_session_id"],
+        original.session_id().as_str()
+    );
+
+    let mut replies = fixture.replies().await;
+    let task_alarm = Arc::new(
+        Envelope::new(
+            ConnectorId::new("scheduler"),
+            EventKind::new("alarm.fired"),
+            args.payload["payload"].clone(),
+        )
+        .with_tag("alarm_id", "task-alarm"),
+    );
+    fixture
+        .host
+        .on_alarm(task_alarm.clone(), &fixture.ctx)
+        .await;
+    let task_reply = reply(&mut replies).await;
+    assert_eq!(task_reply.channel.as_ref().unwrap().as_str(), "7");
+    assert_eq!(task_reply.target.as_ref().unwrap().as_str(), "telegram");
+    assert_eq!(task_reply.correlation_id, Some(task_alarm.id));
+
+    let reminder_alarm = Arc::new(
+        Envelope::new(
+            ConnectorId::new("scheduler"),
+            EventKind::new("alarm.fired"),
+            json!({
+                "task": "standup call",
+                "channel": "7",
+                "reply_via": "telegram",
+                "albert_session_id": original.session_id().as_str(),
+                "albert_session_host": "host"
+            }),
+        )
+        .with_tag("alarm_id", "reminder-alarm"),
+    );
+    fixture
+        .host
+        .on_alarm(reminder_alarm.clone(), &fixture.ctx)
+        .await;
+    let reminder_reply = reply(&mut replies).await;
+    assert_eq!(reminder_reply.correlation_id, Some(reminder_alarm.id));
+
+    let requests = fixture.server.requests.lock().unwrap().clone();
+    assert_eq!(requests.len(), 2);
+    let task_messages = requests[0]["messages"].to_string();
+    assert!(
+        task_messages.contains("Scheduled task due: check service status and report anomalies."),
+        "{task_messages}"
+    );
+    assert!(
+        !task_messages.contains("Write a short reminder"),
+        "{task_messages}"
+    );
+    assert!(requests[0]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|tool| tool["function"]["name"] == "dispatch_to_connector"));
+    let reminder_messages = requests[1]["messages"].to_string();
+    assert!(
+        reminder_messages
+            .contains("Reminder due for \\\"standup call\\\". Write a short reminder."),
+        "{reminder_messages}"
+    );
+    fixture.host.stop_turns(&fixture.ctx).await;
+}
+
 mod accounts;
 mod child;
 mod compaction;
