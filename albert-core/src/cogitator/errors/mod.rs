@@ -40,6 +40,14 @@ pub(super) fn user_facing_llm_error(e: &PromptError) -> String {
 
 pub(super) use crate::transport::provider_status_code;
 
+/// Log only a numeric status derived from completion errors. Provider bodies may echo input.
+pub(in crate::cogitator) fn diagnostic_status(error: &PromptError) -> Option<u16> {
+    match error {
+        PromptError::CompletionError(error) => provider_status_code(&error.to_string()),
+        _ => None,
+    }
+}
+
 fn reserve_error(error: &PromptError) -> Option<&ReserveError> {
     match error {
         PromptError::CompletionError(CompletionError::RequestError(error)) => error.downcast_ref(),
@@ -122,10 +130,13 @@ mod fixture;
 mod tests {
     use std::{future::ready, time::Duration};
 
-    use rig::{completion::CompletionModel, completion::Message, completion::PromptError};
+    use rig::{
+        completion::CompletionError, completion::CompletionModel, completion::Message,
+        completion::PromptError,
+    };
     use tokio::time::timeout;
 
-    use super::{fixture::Server, model_failure};
+    use super::{diagnostic_status, fixture::Server, model_failure};
     use crate::{
         config::AuthMode, models::Failure, models::FailureKind, models::ModelSpec,
         models::PoolConfig, models::Snapshot,
@@ -345,5 +356,13 @@ mod tests {
             *server.requests.lock().unwrap(),
             ["stall-once", "stall-once"]
         );
+    }
+
+    #[test]
+    fn provider_diagnostics_extract_status_from_completion_errors() {
+        let error = PromptError::CompletionError(CompletionError::ProviderError(
+            "HTTP 429 with request details".into(),
+        ));
+        assert_eq!(diagnostic_status(&error), Some(429));
     }
 }

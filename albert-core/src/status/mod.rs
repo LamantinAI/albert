@@ -282,6 +282,17 @@ impl StatusFeed {
         self.trace.lock().unwrap().call_count()
     }
 
+    pub(crate) fn tool_results_match_since(
+        &self,
+        start: usize,
+        matches: impl Fn(&str, &str) -> bool,
+    ) -> bool {
+        self.trace
+            .lock()
+            .unwrap()
+            .results_match_since(start, matches)
+    }
+
     /// Host operation progress is ephemeral: never append it to the conversation
     /// or execution journal, and never expose provider reasoning/model names here.
     pub(crate) async fn progress(&self, line: impl Into<String>) {

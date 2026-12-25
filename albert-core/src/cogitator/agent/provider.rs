@@ -1,5 +1,4 @@
 //! Provider-specific model attempts and authenticated client construction.
-use super::AttemptTools;
 use std::{time::Duration, time::Instant};
 
 use octo_openai_auth::Subscription as SubToken;
@@ -9,15 +8,34 @@ use rig::{
     http_client::ReqwestClient, providers::openai,
     providers::openrouter::Client as OpenRouterClient,
 };
+use serde_json::{from_str, Value};
 use tracing::{info, warn};
 
-use crate::cogitator::{outcome::AgentOutcome, AlbertCogitator};
+use super::AttemptTools;
 use crate::{
-    codex_http::CodexHttp, codex_model::CodexResponsesModel, cogitator::errors::model_failure,
+    codex_http::CodexHttp, codex_model::CodexResponsesModel, cogitator::errors::diagnostic_status,
+    cogitator::errors::model_failure, cogitator::outcome::AgentOutcome, cogitator::AlbertCogitator,
     config::AuthMode, context::BudgetedModel, models::Failure, models::FailureKind,
     models::ModelSpec, openrouter_http::OpenRouterHttp, status::text::ObservedModel,
     status::StatusFeed,
 };
+
+fn reflection_tool_succeeded(name: &str, result: &str) -> bool {
+    if !name.starts_with("kaeru_") {
+        return false;
+    }
+    let Ok(result) = from_str::<Value>(result) else {
+        return false;
+    };
+    if result.get("isError").and_then(Value::as_bool) == Some(true) {
+        return false;
+    }
+    let response = result.get("structuredContent").unwrap_or(&result);
+    matches!(
+        response.get("state").and_then(Value::as_str),
+        Some("ok" | "applied" | "unchanged")
+    )
+}
 
 impl AlbertCogitator {
     pub(in crate::cogitator) async fn model_attempt_outcome(
@@ -51,6 +69,12 @@ impl AlbertCogitator {
         };
         let compact = matches!(&tools, AttemptTools::Compact { .. });
         let metadata = matches!(&tools, AttemptTools::Metadata { .. });
+        let silent_routine = matches!(&tools, AttemptTools::Root(_))
+            && channel == "system/reflection"
+            && feed
+                .diagnostics()
+                .is_some_and(|scope| scope.lane == "routine");
+        let baseline_tools = feed.tool_call_count();
         let diagnostics = feed.diagnostics_for(compact);
         let diagnostic_model_id = model.id.as_str();
         let timeout_ms = if compact {
@@ -197,12 +221,45 @@ impl AlbertCogitator {
             }
         }
         let result = result.map_err(|error| {
+            let http_status = diagnostic_status(&error);
             let failure = model_failure(error);
-            warn!(model_id=%model.id, compact, timeout_ms, elapsed_ms=started.elapsed().as_millis(),
-                kind=?failure.kind, "model attempt failed");
+            warn!(
+                model_id = %model.id,
+                compact,
+                timeout_ms,
+                elapsed_ms = started.elapsed().as_millis(),
+                kind = ?failure.kind,
+                ?http_status,
+                "model attempt failed"
+            );
             failure
         })?;
         if result.trim().is_empty() {
+            let ran_tools = control_feed
+                .tool_call_count()
+                .saturating_sub(baseline_tools);
+            if silent_routine
+                && ran_tools > 0
+                && control_feed.tool_results_match_since(baseline_tools, reflection_tool_succeeded)
+            {
+                info!(
+                    model_id = %model.id,
+                    channel,
+                    tool_calls = ran_tools,
+                    "silent routine finished with empty text after tool calls; using fallback summary"
+                );
+                return Ok(AgentOutcome::Answer(format!(
+                    "Completed silently after {ran_tools} tool call(s)."
+                )));
+            }
+            warn!(
+                model_id = %model.id,
+                compact,
+                timeout_ms,
+                elapsed_ms = started.elapsed().as_millis(),
+                kind = ?FailureKind::Incompatible,
+                "model returned an empty answer"
+            );
             return Err(Failure {
                 kind: FailureKind::Incompatible,
                 message: "Model returned an empty answer.".into(),

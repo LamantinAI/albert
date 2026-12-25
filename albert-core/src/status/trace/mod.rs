@@ -95,6 +95,18 @@ impl Trace {
         self.rounds.iter().map(|round| round.calls.len()).sum()
     }
 
+    pub fn results_match_since(&self, start: usize, matches: impl Fn(&str, &str) -> bool) -> bool {
+        self.rounds
+            .iter()
+            .flat_map(|round| &round.calls)
+            .skip(start)
+            .all(|call| {
+                call.result
+                    .as_deref()
+                    .is_some_and(|result| matches(&call.original.function.name, result))
+            })
+    }
+
     pub fn drain(&mut self) -> Vec<Message> {
         let mut messages = Vec::new();
         for round in self.rounds.drain(..) {
