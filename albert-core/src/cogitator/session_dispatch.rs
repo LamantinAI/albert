@@ -67,6 +67,12 @@ pub(crate) fn pin_alarm(
                     json!({"error":"Alarm payload must be an object.","status":"not_sent"}),
                 );
             };
+            if payload.get("mode").and_then(Value::as_str) == Some("task") && !session.is_private()
+            {
+                return Err(
+                    json!({"error":"Scheduled task mode requires a private session.","status":"not_sent"}),
+                );
+            }
             payload.remove("routine");
             payload.insert("albert_session_id".into(), json!(session.session_id()));
             payload.insert("albert_session_host".into(), json!("host"));
