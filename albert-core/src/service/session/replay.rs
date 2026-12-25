@@ -5,9 +5,10 @@ use octo_history::{SessionId, SessionKind};
 
 use super::{route_key, SessionService};
 use crate::{
-    db::error::DatabaseError, db::repo::route::find_in, sessions::cleanup_scope_for,
-    sessions::error::SessionError, sessions::error::SessionResult, sessions::require_host,
-    sessions::Admission, sessions::SessionContext,
+    db::error::DatabaseError, db::repo::route::find_in, sessions::actor::ActorToolPolicy,
+    sessions::cleanup_scope_for, sessions::error::SessionError, sessions::error::SessionResult,
+    sessions::require_host, sessions::Admission, sessions::AdmissionScope,
+    sessions::SessionContext,
 };
 
 impl SessionService {
@@ -25,9 +26,19 @@ impl SessionService {
             .get_default_session_in(&mut tx, &admission.route.origin())
             .await?
             .ok_or(SessionError::Denied)?;
+        let full_access_group = admission.scope == AdmissionScope::Group
+            && admission.full_access_group
+            && self
+                .settings
+                .is_full_access_group(admission.route.channel());
         let mut context = SessionContext {
             account: admission.account.clone(),
-            actor_tools: admission.actor_policy(),
+            actor_tools: if full_access_group {
+                Some(ActorToolPolicy::ExistingHost)
+            } else {
+                admission.actor_policy()
+            },
+            full_access_group,
             lease: self.lease_for_in(&mut tx, bound_id).await?,
             cleanup_scope: None,
             user,

@@ -19,9 +19,15 @@ impl SessionTelegramPolicy {
     ) -> SessionResult<IngressDecision> {
         let admission = verified_admission(&frame, &provisional)?;
         let admission = if let Some(input) = provisional.context.get::<AccountInput>() {
-            match &input.grant {
+            let admission = match &input.grant {
                 Some(grant) => admission.with_account(grant.clone())?,
+                None if input.full_access_group => admission,
                 None => Admission::group(None, admission.route().clone(), "host")?,
+            };
+            if input.full_access_group {
+                admission.with_full_access_group()
+            } else {
+                admission
             }
         } else {
             admission

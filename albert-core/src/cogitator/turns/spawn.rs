@@ -132,10 +132,17 @@ impl AlbertCogitator {
             self.cancel_scope(&previous.scope, ctx).await;
             records.extend(tool_trace(&previous.checkpoint));
         }
+        let full_access_group = incoming
+            .context
+            .get::<SessionContext>()
+            .is_some_and(SessionContext::is_full_access_group);
         let snapshot = match boundary {
-            Some(boundary) => self.snapshot_before(&channel, boundary).await,
+            Some(boundary) => {
+                self.snapshot_before(&channel, boundary, full_access_group)
+                    .await
+            }
             None => self
-                .visible_snapshot(&channel)
+                .visible_snapshot_with_visibility(&channel, full_access_group)
                 .await
                 .map(|(messages, revision)| (messages, revision, Vec::new())),
         };

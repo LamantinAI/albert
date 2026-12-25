@@ -372,12 +372,15 @@ restarts retain the binding. No manual history mapping is required.
 | `/model`, `/restart` | Change the model or restart Albert | Owner |
 
 Unregistered private chats expose login only. In groups, anyone may explicitly
-address Albert by @mention, a reply or a configured name. Unregistered guests
-receive conversational answers without tools; commands require a linked account.
-Unaddressed chatter stays quiet. A guest or another registered user cannot
-interrupt an owner's active task. The group's history stays bound to its channel,
-without access to personal session navigation. Internal tool traces and private
-execution context are excluded from the shared group prompt.
+address Albert by @mention, a reply or a configured name. By default,
+unregistered guests receive conversational answers without tools and commands
+require a linked account. Unaddressed chatter stays quiet. A guest or another
+registered user cannot interrupt an owner's active task. The group's history
+stays bound to its channel, without access to personal session navigation.
+Internal tool traces and private execution context are excluded from the shared
+group prompt. To grant every non-bot participant full host tools, media, skills
+and the full prompt inside a specific trusted group, list its chat ID under
+`[sessions] full_access_groups` in `albert.toml` (empty by default).
 
 Telegram must deliver group updates to the bot: configure BotFather group/privacy
 access or grant the bot the required group access. `/command@another_bot` is ignored.

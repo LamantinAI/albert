@@ -29,6 +29,9 @@ pub(crate) fn is_owner(env: &Envelope) -> bool {
         if let Some(account) = context.account() {
             return account.is_live() && account.role == AccountRole::Owner;
         }
+        if context.is_full_access_group() {
+            return false;
+        }
     }
     tag(env, "role") == Some("owner")
 }

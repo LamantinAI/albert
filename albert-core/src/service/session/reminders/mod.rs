@@ -49,6 +49,7 @@ impl SessionService {
         let context = SessionContext {
             account: None,
             actor_tools: None,
+            full_access_group: false,
             lease: self.lease_for_in(&mut tx, session_id).await?,
             cleanup_scope: None,
             user,

@@ -220,6 +220,17 @@ Only link identities whose ownership you have verified. A configured link cannot
 silently replace an existing stored identity binding. Future browser adapters
 must authenticate their own external identities before using this service.
 
+To opt specific trusted groups into full host capabilities for all non-bot
+participants (empty by default):
+
+```toml
+[sessions]
+full_access_groups = ["-1001234567890"]
+```
+
+See [Telegram account access](telegram-accounts.md#permissions-and-revocation)
+for details on trusted group permissions.
+
 ## Existing history and backups
 
 Before either internal migration chain upgrades an existing database, startup

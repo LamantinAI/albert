@@ -51,12 +51,19 @@ impl SessionTelegramPolicy {
         let Some(accounts) = &self.accounts else {
             return Ok(None);
         };
-        let (private, grant) = match scope {
-            CommandMenuScope::PrivateChats => (true, None),
-            CommandMenuScope::GroupChats => (false, None),
-            CommandMenuScope::Actor(actor) => (
-                actor.chat_type == "private",
-                if actor.actor_is_bot {
+        let (private, full_access_group, grant) = match scope {
+            CommandMenuScope::PrivateChats => (true, false, None),
+            CommandMenuScope::GroupChats => (false, false, None),
+            CommandMenuScope::Actor(actor) => {
+                let private = actor.chat_type == "private";
+                let group = matches!(actor.chat_type.as_str(), "group" | "supergroup");
+                let full_access = group
+                    && !actor.actor_is_bot
+                    && self
+                        .service
+                        .settings()
+                        .is_full_access_group(&actor.chat_id.to_string());
+                let grant = if actor.actor_is_bot {
                     None
                 } else {
                     accounts
@@ -67,8 +74,9 @@ impl SessionTelegramPolicy {
                         )
                         .await
                         .map_err(|e| e.to_string())?
-                },
-            ),
+                };
+                (private, full_access, grant)
+            }
         };
         let mut commands = Vec::new();
         let mut add = |command: &str, description: &str| {
@@ -77,14 +85,15 @@ impl SessionTelegramPolicy {
                 description: description.into(),
             })
         };
-        let Some(grant) = grant else {
+        if grant.is_none() && !full_access_group {
             if private {
                 add("login", "Connect your Albert account");
             }
             return Ok(Some(commands));
-        };
+        }
+        let owner = grant.as_ref().is_some_and(|g| g.role == AccountRole::Owner);
         add("help", "Available commands");
-        if private || grant.role == AccountRole::Owner {
+        if private || owner || full_access_group {
             add("cancel", "Stop the current task");
             add("compact", "Compact this conversation");
         }
@@ -103,7 +112,7 @@ impl SessionTelegramPolicy {
                 add(name, description);
             }
         }
-        if grant.role == AccountRole::Owner {
+        if owner {
             add("model", "Choose the agent model");
             add("restart", "Restart Albert");
         }

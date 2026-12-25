@@ -1,7 +1,7 @@
 use octo_history::MAX_PAGE_SIZE;
 use serde::{Deserialize, Serialize};
 
-use super::{error::SessionResult, ExternalIdentity, UserId};
+use super::{error::SessionResult, validate_identifier, ExternalIdentity, UserId};
 use crate::{
     accounts::TelegramLoginSettings, composer::ComposerSettings,
     confirmations::ConfirmationSettings, credentials::CredentialSettings, media::MediaLimits,
@@ -23,6 +23,9 @@ pub struct SessionSettings {
     pub picker: PickerSettings,
     /// Trusted host configuration, never inferred from an ACL role.
     pub identity_links: Vec<IdentityLink>,
+    /// Optional group channel IDs where every non-bot participant receives
+    /// full host capabilities (tools, media, skills, and the full prompt).
+    pub full_access_groups: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -70,6 +73,10 @@ pub struct IdentityLink {
 }
 
 impl SessionSettings {
+    pub fn is_full_access_group(&self, channel: &str) -> bool {
+        self.full_access_groups.iter().any(|group| group == channel)
+    }
+
     pub(crate) fn validate(&self) -> SessionResult<()> {
         if !self.telegram_login.valid() {
             return Err(SessionError::InvalidInput(
@@ -119,6 +126,46 @@ impl SessionSettings {
                 return Err(SessionError::InvalidInput("duplicate identity link"));
             }
         }
+        for (index, group) in self.full_access_groups.iter().enumerate() {
+            validate_identifier(group)?;
+            if self.full_access_groups[..index]
+                .iter()
+                .any(|previous| previous == group)
+            {
+                return Err(SessionError::InvalidInput("duplicate full-access group"));
+            }
+        }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use toml::from_str;
+
+    use super::SessionSettings;
+
+    #[test]
+    fn full_access_groups_default_empty_parse_and_validate() {
+        let default = SessionSettings::default();
+        assert!(default.full_access_groups.is_empty());
+        assert!(!default.is_full_access_group("-1001234567890"));
+        default.validate().unwrap();
+
+        let configured: SessionSettings =
+            from_str(r#"full_access_groups = ["-1001234567890", "-42"]"#).unwrap();
+        configured.validate().unwrap();
+        assert!(configured.is_full_access_group("-1001234567890"));
+        assert!(configured.is_full_access_group("-42"));
+        assert!(!configured.is_full_access_group("-99"));
+
+        for invalid in [
+            r#"full_access_groups = [""]"#,
+            r#"full_access_groups = [" -42 "]"#,
+            r#"full_access_groups = ["-42", "-42"]"#,
+        ] {
+            let parsed: SessionSettings = from_str(invalid).unwrap();
+            assert!(parsed.validate().is_err(), "{invalid}");
+        }
     }
 }

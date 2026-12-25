@@ -35,6 +35,7 @@ impl SessionService {
         let context = SessionContext {
             account: None,
             actor_tools: None,
+            full_access_group: false,
             lease,
             cleanup_scope: None,
             user: Some(user),

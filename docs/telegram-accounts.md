@@ -41,6 +41,25 @@ public projection of the same journal: internal tool traces, action logs and
 unmarked legacy compacts are excluded. New public compacts carry a host-created
 provenance marker.
 
+Operators who run Albert in a small trusted group (such as a family or team
+chat) can opt that group into full access via `sessions.full_access_groups` in
+`albert.toml` (empty by default):
+
+```toml
+[sessions]
+full_access_groups = ["-1001234567890"]
+```
+
+In a listed group, every identified non-bot human participant (whether unregistered or
+linked to a `user` or `owner` account) receives full host tools, media handling
+(photos, albums, voice, video, documents), skills, group commands, and the full
+persona/system prompt (`soul.md` + `system.md`) with full group context.
+Explicit addressing and the existing owner checks for administrative commands
+still apply. Personal session navigation remains private-chat only, and anonymous/channel posts (`sender_chat_id` set) stay
+restricted. Unlisted groups retain the default restricted behavior. For full
+host capabilities in private chats, create an `owner` account for each trusted
+person in the web panel and link it with `/login`.
+
 `/logout` or **Disconnect Telegram** revokes the binding, without deleting history
 or logging out the browser. Disconnect also revokes unused login tokens for that
 account and connector. Account disable/demotion invalidates affected active root

@@ -93,7 +93,12 @@ impl AlbertCogitator {
         if let Some(tool) = messaging {
             tools.push(Box::new(tool));
         }
-        if pad_scope.owner && !volatile {
+        if !volatile
+            && (pad_scope.owner
+                || session
+                    .as_ref()
+                    .is_some_and(|session| session.is_full_access_group()))
+        {
             if let (Some(service), Some(session)) = (self.session_service.clone(), session.clone())
             {
                 tools.push(Box::new(GetAttachment {

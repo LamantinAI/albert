@@ -49,12 +49,22 @@ impl AlbertCogitator {
         channel: &str,
         before: Option<i64>,
     ) -> Result<ContextWindow, String> {
+        self.context_window_with_visibility(channel, before, false)
+            .await
+    }
+
+    pub(super) async fn context_window_with_visibility(
+        &self,
+        channel: &str,
+        before: Option<i64>,
+        full_access_group: bool,
+    ) -> Result<ContextWindow, String> {
         let mut raw = self
             .history
             .context(channel)
             .await
             .map_err(|e| e.to_string())?;
-        if !self.group_channel(channel).await? {
+        if full_access_group || !self.group_channel(channel).await? {
             if let Some(boundary) = before {
                 raw.messages.retain(|m| m.id <= boundary);
             }

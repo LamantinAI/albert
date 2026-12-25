@@ -39,6 +39,10 @@ impl Fixture {
     }
 
     pub async fn with_model(model: &str) -> Self {
+        Self::with_model_and_settings(model, SessionSettings::default()).await
+    }
+
+    pub async fn with_model_and_settings(model: &str, mut settings: SessionSettings) -> Self {
         let (mut host, ctx, server) = setup(model).await;
         let directory = tempdir().unwrap();
         Arc::get_mut(&mut host).unwrap().config.code_workspace = directory.path().into();
@@ -47,27 +51,25 @@ impl Fixture {
                 .await
                 .unwrap(),
         );
-        let service = Arc::new(
-            SessionService::from_history(
-                history.clone(),
-                SessionSettings {
-                    identity_links: vec![
-                        IdentityLink {
-                            connector: "telegram".into(),
-                            actor: "7".into(),
-                            user_id: "test-owner".into(),
-                        },
-                        IdentityLink {
-                            connector: "console".into(),
-                            actor: "local".into(),
-                            user_id: "test-owner".into(),
-                        },
-                    ],
-                    ..SessionSettings::default()
+        if settings.identity_links.is_empty() {
+            settings.identity_links = vec![
+                IdentityLink {
+                    connector: "telegram".into(),
+                    actor: "7".into(),
+                    user_id: "test-owner".into(),
                 },
-            )
-            .await
-            .unwrap(),
+                IdentityLink {
+                    connector: "console".into(),
+                    actor: "local".into(),
+                    user_id: "test-owner".into(),
+                },
+            ];
+        }
+        Arc::get_mut(&mut host).unwrap().config.sessions = settings.clone();
+        let service = Arc::new(
+            SessionService::from_history(history.clone(), settings)
+                .await
+                .unwrap(),
         );
         let router = service.journal_router().clone();
         host = host.with_sessions(service.clone());

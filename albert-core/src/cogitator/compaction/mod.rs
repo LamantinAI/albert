@@ -58,8 +58,16 @@ impl AlbertCogitator {
         &self,
         channel: &str,
     ) -> Result<(Vec<Message>, Option<i64>), String> {
+        self.visible_snapshot_with_visibility(channel, false).await
+    }
+
+    pub(super) async fn visible_snapshot_with_visibility(
+        &self,
+        channel: &str,
+        full_access_group: bool,
+    ) -> Result<(Vec<Message>, Option<i64>), String> {
         if self.history.retains_context() {
-            self.context_window(channel, None)
+            self.context_window_with_visibility(channel, None, full_access_group)
                 .await
                 .map(|window| {
                     let revision = window.compact.as_ref().map(|c| c.id);

@@ -39,6 +39,7 @@ use crate::accounts::{AccountGrant, AccountRole};
 pub struct SessionContext {
     pub(crate) account: Option<AccountGrant>,
     pub(crate) actor_tools: Option<ActorToolPolicy>,
+    pub(crate) full_access_group: bool,
     pub(crate) lease: Arc<SessionLease>,
     pub(crate) cleanup_scope: Option<String>,
     pub(crate) user: Option<UserId>,
@@ -59,6 +60,11 @@ impl SessionContext {
     }
     pub fn tool_policy(&self) -> ActorToolPolicy {
         self.actor_tools.unwrap_or(ActorToolPolicy::ExistingHost)
+    }
+    pub fn is_full_access_group(&self) -> bool {
+        !self.is_private()
+            && self.full_access_group
+            && self.tool_policy() == ActorToolPolicy::ExistingHost
     }
     pub fn is_live(&self) -> bool {
         self.lease.is_live()
@@ -97,6 +103,7 @@ impl SessionContext {
     }
     pub fn without_tools(mut self) -> Self {
         self.actor_tools = Some(ActorToolPolicy::NoTools);
+        self.full_access_group = false;
         self.account = None;
         self
     }
