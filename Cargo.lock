@@ -80,7 +80,7 @@ dependencies = [
 
 [[package]]
 name = "albert-connector-console"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "albert-core",
  "async-trait",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "albert-connector-telegram"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "albert-core",
  "async-trait",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "albert-connector-web"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "albert-core",
  "argon2",
@@ -157,7 +157,7 @@ dependencies = [
 
 [[package]]
 name = "albert-core"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "albert-server"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "albert-connector-console",
  "albert-connector-telegram",
@@ -3694,8 +3694,8 @@ dependencies = [
 
 [[package]]
 name = "octo-approval"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "octo-core",
  "rand 0.8.7",
@@ -3707,8 +3707,8 @@ dependencies = [
 
 [[package]]
 name = "octo-browser-runtime"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "serde",
  "tokio",
@@ -3717,8 +3717,8 @@ dependencies = [
 
 [[package]]
 name = "octo-code"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "glob",
  "octo-workspace",
@@ -3732,8 +3732,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-browser"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "fs2",
@@ -3751,8 +3751,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-caldav"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3773,8 +3773,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-forkd"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "libc",
@@ -3790,8 +3790,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-http"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "octo-core",
@@ -3807,8 +3807,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-imagegen"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3826,8 +3826,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-mail"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-imap",
  "async-trait",
@@ -3849,8 +3849,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-scheduler"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3866,8 +3866,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-search"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3886,8 +3886,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-speak"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3906,8 +3906,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-sql"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3928,8 +3928,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-storage"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3945,8 +3945,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-telegram"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3968,8 +3968,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-transcribe"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3986,8 +3986,8 @@ dependencies = [
 
 [[package]]
 name = "octo-connector-web"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "axum",
@@ -3998,8 +3998,8 @@ dependencies = [
 
 [[package]]
 name = "octo-core"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "bytes",
@@ -4018,8 +4018,8 @@ dependencies = [
 
 [[package]]
 name = "octo-history"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "async-trait",
  "chrono",
@@ -4034,8 +4034,8 @@ dependencies = [
 
 [[package]]
 name = "octo-http-auth"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "base64 0.22.1",
  "reqwest 0.12.28",
@@ -4047,8 +4047,8 @@ dependencies = [
 
 [[package]]
 name = "octo-mcp"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "reqwest 0.13.4",
  "rmcp",
@@ -4062,8 +4062,8 @@ dependencies = [
 
 [[package]]
 name = "octo-openai-auth"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4077,8 +4077,8 @@ dependencies = [
 
 [[package]]
 name = "octo-rig"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "octo-approval",
  "octo-core",
@@ -4090,8 +4090,8 @@ dependencies = [
 
 [[package]]
 name = "octo-workspace"
-version = "0.5.0"
-source = "git+https://github.com/LamantinAI/octo?rev=aa995c9f5da63f1111d1b0662701359b5cca446d#aa995c9f5da63f1111d1b0662701359b5cca446d"
+version = "0.5.1"
+source = "git+https://github.com/LamantinAI/octo?rev=e31334fc5ea6d0a6fe8b7cf60a945a61f178a022#e31334fc5ea6d0a6fe8b7cf60a945a61f178a022"
 dependencies = [
  "libc",
  "thiserror 2.0.18",
